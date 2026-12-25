@@ -12,10 +12,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install
-      - run: npm run build-win
+          node-version: 22
+
+      - name: Locate package.json & Build (.exe)
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem -Recurse -Filter "package.json" | Where-Object { $_.FullName -notmatch "node_modules" } | Select-Object -First 1
+          if (-not $pkg) {
+            Write-Error "package.json not found in repository! Please upload the extracted nexgen-custom-seb files."
+            exit 1
+          }
+          $dir = $pkg.Directory.FullName
+          Write-Host "Found project at: $dir"
+          Set-Location $dir
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build-win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/upload-artifact@v4
         with:
           name: NextGen-Safe-Exam-Browser-Windows-Setup
-          path: dist/*.exe
+          path: '**/dist/*.exe'
